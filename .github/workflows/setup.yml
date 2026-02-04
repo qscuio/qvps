@@ -1,0 +1,53 @@
+name: Setup VPS
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "yes" to confirm setup'
+        required: true
+        default: ''
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    if: github.event.inputs.confirm == 'yes'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H ${{ secrets.SERVER_IP }} >> ~/.ssh/known_hosts
+
+      - name: Copy files to server
+        run: |
+          scp -r scripts configs services root@${{ secrets.SERVER_IP }}:/root/qvps-setup/
+
+      - name: Run setup
+        env:
+          SERVER_DOMAIN: ${{ secrets.SERVER_DOMAIN }}
+          DEMO_APP_DOMAIN: ${{ secrets.DEMO_APP_DOMAIN }}
+        run: |
+          ssh root@${{ secrets.SERVER_IP }} << 'ENDSSH'
+            cd /root/qvps-setup
+            export SERVER_DOMAIN="${SERVER_DOMAIN:-}"
+            export DEMO_APP_DOMAIN="${DEMO_APP_DOMAIN:-}"
+            bash scripts/setup.sh
+          ENDSSH
+
+      - name: Print summary
+        run: |
+          echo "=== Setup Complete ==="
+          echo "SSH: ssh -p 2222 qvps@${{ secrets.SERVER_IP }}"
+          echo "Web: https://${{ secrets.SERVER_IP }}"
+          if [ -n "${{ secrets.SERVER_DOMAIN }}" ]; then
+            echo "Domain: https://${{ secrets.SERVER_DOMAIN }}"
+          fi
+          if [ -n "${{ secrets.DEMO_APP_DOMAIN }}" ]; then
+            echo "Demo App: https://${{ secrets.DEMO_APP_DOMAIN }}"
+          fi
