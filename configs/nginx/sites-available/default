@@ -1,0 +1,21 @@
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+
+    # Rate limiting
+    limit_req zone=req_limit burst=20 nodelay;
+    limit_conn conn_limit 10;
+
+    root /var/www/html;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    # Security
+    location ~ /\. {
+        deny all;
+    }
+}

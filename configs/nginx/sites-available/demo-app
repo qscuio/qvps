@@ -1,0 +1,20 @@
+server {
+    listen 80;
+    server_name DEMO_APP_DOMAIN_PLACEHOLDER;
+
+    # Rate limiting
+    limit_req zone=req_limit burst=20 nodelay;
+    limit_conn conn_limit 10;
+
+    location / {
+        proxy_pass http://demo-app:80;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
